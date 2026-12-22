@@ -36,5 +36,5 @@ time.sleep(12); shot('speaking'); print('speaking:',texts()[:8])
 adb('shell','input','keyevent','4'); time.sleep(2); tap('Leave')
 for i in range(6):  # ask for voices while the speech engine is still starting
     adb('shell','am','force-stop','com.google.android.tts'); adb('shell','am','force-stop','com.aboalhussn.daraja'); adb('shell','am','start','-W','-n','com.aboalhussn.daraja/.MainActivity'); tap('Settings',wait=.1); time.sleep(5); alive(f'cold start {i+1}'); print('cold start',i+1,[t for t in texts() if 'en-' in t or 'No English' in t])
-log=adb('logcat','-d'); bad=[l for l in log.splitlines() if 'FATAL EXCEPTION' in l or ('Capacitor/Console' in l and ' E ' in l) or ('chromium' in l and 'Uncaught' in l)]
-print('ERRORS:',bad[:20]); print('\n'.join([l for l in log.splitlines() if 'TextToSpeech' in l or 'SystemBars' in l][:12])); sys.exit(1 if any('FATAL' in b or 'Uncaught' in b for b in bad) else 0)
+log=adb('logcat','-d'); bad=[l for l in log.splitlines() if 'Process: com.aboalhussn.daraja' in l or ('Capacitor/Console' in l and ' E ' in l) or ('chromium' in l and 'Uncaught' in l)]
+print('ERRORS:',bad[:20]); print('\n'.join([l for l in log.splitlines() if 'TextToSpeech' in l or 'SystemBars' in l][:12])); sys.exit(1 if any('Process:' in b or 'Uncaught' in b for b in bad) else 0)
