@@ -1,0 +1,4 @@
+node_modules/
+*.apk
+shots/
+.DS_Store
