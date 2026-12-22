@@ -22,14 +22,19 @@ def tap(t,exact=True,wait=2.0,must=True):
     print('NOT FOUND',t,[x[0] for x in nodes() if x[0]][:40]); shot('missing')
     if must: print(adb('logcat','-d','-t','200')); sys.exit(1)
 def texts(): return [x[0] for x in nodes() if x[0].strip()]
+def alive(w):
+    if not adb('shell','pidof','com.aboalhussn.daraja').strip(): print('APP CLOSED at',w); print('\n'.join(l for l in adb('logcat','-d').splitlines() if 'AndroidRuntime' in l)); shot('closed'); sys.exit(1)
 print(adb('install','-r','daraja.apk')); adb('logcat','-c'); adb('shell','am','start','-W','-n','com.aboalhussn.daraja/.MainActivity'); time.sleep(12)
 shot('start'); print('first screen:',texts()); tap('Continue'); shot('level-test'); tap('Start'); shot('question'); print('question:',texts()[:8]); tap('I don’t know'); adb('shell','input','keyevent','4'); time.sleep(2); shot('after-back'); print('after back:',texts()[:6])
-tap('Choose my level myself'); tap('B1',False); tap('Continue'); shot('home'); print('home:',texts()); tap('Settings'); time.sleep(3); shot('settings'); print('settings:',texts())
+tap('Choose my level myself'); tap('B1',False); tap('Continue'); shot('home'); print('home:',texts()); tap('Settings'); time.sleep(3); alive('settings'); shot('settings'); print('settings:',texts())
 tap('Play'); time.sleep(10); print('voices:',[t for t in texts() if 'en' in t or 'No English' in t]); tap('العربية'); shot('arabic'); tap('English'); tap('Back')
-tap('Listening',False); shot('section'); tap('Part 1',False); shot('ready'); tap('Start test'); time.sleep(10); shot('listening'); print('listening:',texts()[:8]); time.sleep(50); shot('listening2'); print('later:',texts()[:6]); adb('shell','input','keyevent','4'); time.sleep(2); shot('leave'); tap('Leave')
+tap('Listening',False); shot('section'); tap('Part 1',False); shot('ready'); tap('Start test'); time.sleep(10); shot('listening'); print('listening:',texts()[:8]); time.sleep(50); shot('listening2'); print('later:',texts()[6:9]); time.sleep(45); print('later2:',texts()[6:9]); adb('shell','input','keyevent','4'); time.sleep(2); shot('leave'); tap('Leave')
 tap('Speaking',False); tap('Part 1',False); tap('Start test'); time.sleep(4); shot('mic'); print('mic:',texts()[:8])
 for a in ('While using the app','Only this time'):
     if tap(a,must=False): break
 time.sleep(12); shot('speaking'); print('speaking:',texts()[:8])
+adb('shell','input','keyevent','4'); time.sleep(2); tap('Leave')
+for i in range(6):  # ask for voices while the speech engine is still starting
+    adb('shell','am','force-stop','com.google.android.tts'); adb('shell','am','force-stop','com.aboalhussn.daraja'); adb('shell','am','start','-W','-n','com.aboalhussn.daraja/.MainActivity'); tap('Settings',wait=.1); time.sleep(5); alive(f'cold start {i+1}'); print('cold start',i+1,[t for t in texts() if 'en-' in t or 'No English' in t])
 log=adb('logcat','-d'); bad=[l for l in log.splitlines() if 'FATAL EXCEPTION' in l or ('Capacitor/Console' in l and ' E ' in l) or ('chromium' in l and 'Uncaught' in l)]
 print('ERRORS:',bad[:20]); print('\n'.join([l for l in log.splitlines() if 'TextToSpeech' in l or 'SystemBars' in l][:12])); sys.exit(1 if any('FATAL' in b or 'Uncaught' in b for b in bad) else 0)

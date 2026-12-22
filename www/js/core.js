@@ -37,19 +37,19 @@ export {plug};
 const FEM=/gba|gbc|gbg|sfg|tpf|tpc|iob|iog|aua|auc|female/i, MAL=/gbb|gbd|rjs|iom|tpd|iol|aub|aud|(^|[^e])male/i;
 let vs=null;
 export async function voices(){
-  if(vs)return vs;let list=[];const T=plug('TextToSpeech');
-  try{ if(T)list=(await T.getSupportedVoices()).voices.map((v,i)=>({i,lang:v.lang||'',name:(v.voiceURI||'')+' '+(v.name||''),local:v.localService!==false}));
+  if(vs)return vs;let list=[];const T=plug('Voice');
+  try{ if(T)list=(await T.voices()).voices.map(v=>({id:v.name,lang:v.lang||'',name:v.name,local:v.local}));
     else if(self.speechSynthesis){list=speechSynthesis.getVoices().map((v,i)=>({i,lang:v.lang,name:v.name,local:v.localService,v}))} }catch{}
   list=list.filter(v=>/^en/i.test(v.lang));const loc=list.filter(v=>v.local);if(loc.length)list=loc;
   const pr=v=>/gb/i.test(v.lang)?0:/au/i.test(v.lang)?1:/us/i.test(v.lang)?2:3;list.sort((a,b)=>pr(a)-pr(b));
   const a=list.find(v=>FEM.test(v.name))||list[0]||null, b=list.find(v=>v!==a&&MAL.test(v.name))||list.find(v=>v!==a)||a;
   const r={count:list.length,a,b,same:a===b};if(list.length)vs=r;return r}
 let tok=0;
-export function hush(){tok++;try{plug('TextToSpeech')?.stop()}catch{}try{self.speechSynthesis?.cancel()}catch{}}
+export function hush(){tok++;try{plug('Voice')?.stop()}catch{}try{self.speechSynthesis?.cancel()}catch{}}
 // Says one line and resolves true when it has really been spoken to the end.
 export async function say(who,text,rate=.95){
-  const my=++tok,V=await voices();if(my!==tok)return false;const v=who==='b'?V.b:V.a,pitch=V.same?(who==='b'?.8:1.12):1,T=plug('TextToSpeech');
-  if(T){try{await T.speak({text,lang:v?.lang||'en-GB',rate,pitch,volume:1,category:'playback',...(v?{voice:v.i}:{})});return my===tok}catch(e){if(my!==tok)return false;throw e}}
+  const my=++tok,V=await voices();if(my!==tok)return false;const v=who==='b'?V.b:V.a,pitch=V.same?(who==='b'?.8:1.12):1,T=plug('Voice');
+  if(T){try{const r=await T.speak({text,lang:v?.lang||'en-GB',rate,pitch,voice:v?.id||''});return my===tok&&r.finished}catch(e){if(my!==tok)return false;throw e}}
   if(!self.speechSynthesis)throw new Error('no voice');
   return new Promise((res,rej)=>{const u=new SpeechSynthesisUtterance(text);if(v?.v)u.voice=v.v;u.lang=v?.lang||'en-GB';u.rate=rate;u.pitch=pitch;u.onend=()=>res(my===tok);u.onerror=()=>my===tok?rej(new Error('voice')):res(false);speechSynthesis.speak(u)})}
 export const awake=on=>{try{plug('KeepAwake')?.[on?'keepAwake':'allowSleep']()}catch{}};
